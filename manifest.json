@@ -1,0 +1,10 @@
+{
+  "name": "Генератор графіка черг",
+  "short_name": "Графік черг",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0e13",
+  "theme_color": "#0c0e13",
+  "lang": "uk"
+}
