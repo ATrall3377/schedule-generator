@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор графіка черг (v38.1.10 + оновлення, відкат та півгодини)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg-page: #0c0e13;
+      --bg-panel: #141820;
+      --bg-input: #0f1218;
+      --bg-drop: #11151d;
+      --bg-drop-hover: #172338;
+      --border-panel: #262c38;
+      --border-input: #343c4b;
+      --border-drop: #3b4558;
+      --text-main: #e6e9ef;
+      --text-label: #cbd2dd;
+      --text-muted: #8e98a8;
+      --text-status: #60a5fa;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-glow: rgba(59, 130, 246, 0.28);
+      --yellow-btn: #eab308;
+      --yellow-btn-hover: #ca8a04;
+      --yellow-btn-text: #111827;
+      --yellow-btn-glow: rgba(234, 179, 8, 0.28);
+      --btn-sec-bg: #1e2430;
+      --btn-sec-text: #e2e6ee;
+      --btn-sec-border: #323a49;
+      --badge-added-bg: rgba(249, 115, 22, 0.2);
+      --badge-added-text: #fdba74;
+      --badge-added-border: rgba(249, 115, 22, 0.45);
+      --badge-removed-bg: rgba(110, 231, 183, 0.18);
+      --badge-removed-text: #6ee7b7;
+      --badge-removed-border: rgba(110, 231, 183, 0.45);
+      --thumb-bg: #0a0c10;
+      --pill-bg: #12161e;
+      --pill-border: #2e3645;
+      --pill-active-bg: #2563eb;
+      --pill-active-text: #ffffff;
+    }
+    body.light-ui {
+      --bg-page: #f2f5f9;
+      --bg-panel: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-drop: #f8fafc;
+      --bg-drop-hover: #edf4ff;
+      --border-panel: #e2e8f0;
+      --border-input: #cbd5e1;
+      --border-drop: #94a3b8;
+      --text-main: #1e293b;
+      --text-label: #334155;
+      --text-muted: #64748b;
+      --text-status: #2563eb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-glow: rgba(37, 99, 235, 0.22);
+      --yellow-btn: #eab308;
+      --yellow-btn-hover: #ca8a04;
+      --yellow-btn-text: #111827;
+      --yellow-btn-glow: rgba(234, 179, 8, 0.25);
+      --btn-sec-bg: #f1f5f9;
+      --btn-sec-text: #1e293b;
+      --btn-sec-border: #cbd5e1;
+      --badge-added-bg: rgba(234, 88, 12, 0.14);
+      --badge-added-text: #c2410c;
+      --badge-added-border: rgba(234, 88, 12, 0.35);
+      --badge-removed-bg: rgba(16, 185, 129, 0.16);
+      --badge-removed-text: #047857;
+      --badge-removed-border: rgba(16, 185, 129, 0.4);
+      --thumb-bg: #e2e8f0;
+      --pill-bg: #f8fafc;
+      --pill-border: #cbd5e1;
+      --pill-active-bg: #2563eb;
+      --pill-active-text: #ffffff;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "DejaVu Sans", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      transition: background 0.15s, color 0.15s;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-panel);
+    }
+    .top-left { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .date-input-wrap {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-label);
+    }
+    .date-input {
+      padding: 6px 11px;
+      border: 1px solid var(--border-input);
+      border-radius: 8px;
+      font-size: 13px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      min-width: 210px;
+      outline: none;
+    }
+    .date-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+    .version-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-drop);
+      border: 1px solid var(--border-panel);
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-label);
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-label input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 22px;
+      background: var(--btn-sec-bg);
+      border: 1px solid var(--border-input);
+      border-radius: 999px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch-slider::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .switch-label input:checked + .switch-slider {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .switch-label.green-switch input:checked + .switch-slider {
+      background: #16a34a;
+      border-color: #16a34a;
+    }
+    .switch-label.orange-switch input:checked + .switch-slider {
+      background: #ea580c;
+      border-color: #ea580c;
+    }
+    .switch-label input:checked + .switch-slider::after {
+      transform: translateX(16px);
+      background: #ffffff;
+    }
+    .switch-label input:focus-visible + .switch-slider {
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .theme-toggle-track {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 76px;
+      height: 34px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-input);
+      cursor: pointer;
+      user-select: none;
+    }
+    .theme-toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 32px;
+      height: 26px;
+      border-radius: 999px;
+      background: #2563eb;
+      transition: transform 0.2s ease, background 0.2s ease;
+      z-index: 1;
+    }
+    body.light-ui .theme-toggle-thumb { transform: translateX(36px); background: #f59e0b; }
+    .theme-icon-slot {
+      position: relative;
+      z-index: 2;
+      width: 32px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .theme-icon-slot.night-slot { color: #ffffff; }
+    body.light-ui .theme-icon-slot.night-slot { color: var(--text-muted); }
+    body.light-ui .theme-icon-slot.day-slot { color: #ffffff; }
+    .theme-icon-slot svg { width: 15px; height: 15px; display: block; }
+
+    .inputs-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .inputs-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-input);
+      background: var(--btn-sec-bg);
+      color: var(--text-label);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .collapse-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+    .collapse-btn svg {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.2s ease;
+    }
+    .collapse-btn[aria-expanded="false"] svg {
+      transform: rotate(180deg);
+    }
+    .collapsible-inputs-body.collapsed {
+      display: none;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-label);
+      display: block;
+      width: 100%;
+      margin-bottom: 6px;
+    }
+    select {
+      padding: 6px 8px;
+      border: 1px solid var(--border-input);
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--bg-input);
+      color: var(--text-main);
+    }
+
+    .queue-pills-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .queue-selector-title { font-size: 13px; font-weight: 700; color: var(--text-label); margin-right: 4px; }
+    .mini-link-btn {
+      background: transparent;
+      border: 1px solid var(--border-input);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .mini-link-btn:hover { color: var(--text-main); border-color: var(--accent); }
+    .mini-link-btn.active-all { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
+    .queue-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .queue-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .queue-pill.active {
+      background: var(--pill-active-bg);
+      border-color: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .grid-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      width: 100%;
+    }
+    .input-col { min-width: 0; width: 100%; }
+    @media (max-width: 820px) { .grid-inputs { grid-template-columns: minmax(0, 1fr); } }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 126px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-input);
+      border-radius: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      resize: vertical;
+      background: var(--bg-input);
+      color: var(--text-main);
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-drop);
+      border-radius: 9px;
+      padding: 14px 12px;
+      text-align: center;
+      background: var(--bg-drop);
+      color: var(--text-label);
+      cursor: pointer;
+      min-height: 126px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--bg-drop-hover); }
+    .dropzone-icon { width: 22px; height: 22px; color: var(--text-status); }
+    .dropzone small { color: var(--text-muted); font-size: 12px; }
+
+    .img-queue-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .img-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-drop);
+      border: 1px solid var(--border-panel);
+      font-size: 12px;
+    }
+    .img-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+    .img-thumb { width: 48px; height: 28px; object-fit: cover; border-radius: 4px; background: var(--thumb-bg); }
+    .img-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+    .img-title { font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .img-hours { color: var(--text-muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .img-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .img-remove-btn {
+      padding: 3px 7px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-input);
+      background: var(--btn-sec-bg);
+      color: var(--btn-sec-text);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-panel);
+    }
+    .btn-group-left, .btn-group-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button.action-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.primary {
+      background: var(--accent-hover);
+      color: #ffffff;
+      border: 1px solid var(--accent-hover);
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    button.primary.is-update {
+      background: var(--yellow-btn);
+      color: var(--yellow-btn-text);
+      border: 1px solid var(--yellow-btn);
+      box-shadow: 0 4px 14px var(--yellow-btn-glow);
+    }
+    button.primary.is-update:hover:not(:disabled) {
+      background: var(--yellow-btn-hover);
+      border-color: var(--yellow-btn-hover);
+    }
+    button.primary:disabled {
+      background: var(--btn-sec-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--btn-sec-border);
+      box-shadow: none;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    button.secondary { background: var(--btn-sec-bg); color: var(--btn-sec-text); border: 1px solid var(--btn-sec-border); }
+    button.secondary:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+    button.export-bordered {
+      background: var(--btn-sec-bg);
+      color: var(--btn-sec-text);
+      border: 1px solid var(--btn-sec-border);
+    }
+    button.export-bordered:hover {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.22);
+    }
+    body.light-ui button.export-bordered:hover {
+      background: rgba(37, 99, 235, 0.14);
+      color: #1d4ed8;
+      border-color: rgba(37, 99, 235, 0.48);
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.15);
+    }
+    button.clear-bordered {
+      background: var(--btn-sec-bg);
+      color: var(--btn-sec-text);
+      border: 1px solid var(--btn-sec-border);
+      padding: 9px 18px;
+      font-size: 13px;
+    }
+    button.clear-bordered:hover {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.22);
+    }
+    body.light-ui button.clear-bordered:hover {
+      background: rgba(220, 38, 38, 0.14);
+      color: #b91c1c;
+      border-color: rgba(220, 38, 38, 0.48);
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.15);
+    }
+
+    .summary-card {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-drop);
+      border: 1px solid var(--border-panel);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .summary-card.visible { display: flex; }
+    .summary-top-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .summary-queues-text { color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .summary-queues-text strong { color: var(--text-main); font-family: inherit; }
+    .common-light-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+    .common-light-label { font-weight: 700; color: #4ade80; }
+    body.light-ui .common-light-label { color: #15803d; }
+    .slot-chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.28);
+    }
+    body.light-ui .slot-chip { background: rgba(22, 163, 74, 0.12); color: #15803d; border-color: rgba(22, 163, 74, 0.24); }
+
+    .status { margin-top: 8px; font-size: 12px; color: var(--text-status); font-weight: 500; min-height: 16px; }
+
+    .diff-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-drop);
+      border: 1px solid var(--border-panel);
+      font-size: 12px;
+      display: none;
+    }
+    .diff-box.visible { display: block; }
+    .diff-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; font-weight: 600; color: var(--text-label); }
+    .diff-clear-btn { background: transparent; border: 1px solid var(--border-input); color: var(--text-muted); border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+    .diff-items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .diff-tag { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .diff-tag.added { background: var(--badge-added-bg); color: var(--badge-added-text); border: 1px solid var(--badge-added-border); }
+    .diff-tag.removed { background: var(--badge-removed-bg); color: var(--badge-removed-text); border: 1px solid var(--badge-removed-border); }
+    .diff-tag.same { background: var(--btn-sec-bg); color: var(--text-muted); }
+
+    .chart-section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-panel);
+    }
+    .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .preview-title { font-size: 13px; font-weight: 700; color: var(--text-label); }
+    .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .preview-switches { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .preview-actions .action-btn { padding: 6px 12px; font-size: 12px; }
+    .preview-wrap { overflow-x: auto; background: var(--bg-drop); padding: 10px; border: 1px solid var(--border-panel); border-radius: 9px; }
+    canvas#outCanvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #14171f; }
+
+    .page-footer {
+      display: flex;
+      margin-top: 14px;
+      padding: 6px 4px 2px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+  </style>
+  <meta name="theme-color" content="#0c0e13" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Графік черг" />
+</head>
+<body>
+  <div class="container">
+    <div class="panel">
+      <div class="top-bar">
+        <div class="top-left">
+          <label class="date-input-wrap">
+            <span>Дата:</span>
+            <input id="scheduleDateInput" type="text" class="date-input" placeholder="напр. 5 грудня, субота" />
+          </label>
+          <span id="versionBadge" class="version-chip" style="display: none;">Версія 1</span>
+        </div>
+
+        <button type="button" id="themeSliderBtn" class="theme-toggle-track" role="switch" aria-checked="false" aria-label="Перемкнути тему День / Ніч" title="Перемкнути тему День / Ніч">
+          <span class="theme-toggle-thumb" aria-hidden="true"></span>
+          <span class="theme-icon-slot night-slot" title="Ніч">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </span>
+          <span class="theme-icon-slot day-slot" title="День">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="inputs-header-bar">
+        <span class="inputs-section-title">Вхідні дані</span>
+        <button type="button" id="toggleInputsBtn" class="collapse-btn" aria-expanded="true" aria-controls="collapsibleInputsBody" title="Згорнути або розгорнути поля вводу та кнопки">
+          <span id="toggleInputsText">Згорнути</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div id="collapsibleInputsBody" class="collapsible-inputs-body">
+        <div class="grid-inputs">
+          <div class="input-col">
+            <label class="field-label" for="textInput">Загальний текст розкладу</label>
+            <textarea id="textInput" placeholder="Вставте текст з Telegram або інтервали (09:30 - 11:30, 00:00 - 02:00)..."></textarea>
+          </div>
+          <div class="input-col">
+            <label class="field-label">Скріншот сітки або картки черг</label>
+            <div id="dropzone" class="dropzone" tabindex="0">
+              <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <div><strong>Ctrl+V, перетягніть або натисніть</strong></div>
+              <small>Сітка 12 черг × 24 год або окрема картка черги</small>
+              <input id="fileInput" type="file" accept="image/*" multiple style="display:none;" />
+            </div>
+            <div id="imgQueueList" class="img-queue-list"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <div class="btn-group-left">
+            <button class="action-btn primary" id="renderBtn" title="Оберіть черги, вставте текст або завантажте скріншот">Побудувати графік</button>
+            <button class="action-btn secondary" id="stepBackBtn" style="display: none;" title="Повернути попередню версію графіка">Крок назад</button>
+          </div>
+          <div class="btn-group-right">
+            <button class="action-btn clear-bordered" id="clearBtn">Очистити</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="summaryCard" class="summary-card">
+        <div class="summary-top-line">
+          <span id="summaryQueuesText" class="summary-queues-text"></span>
+        </div>
+        <div id="commonLightStrip" class="common-light-strip" style="display: none;">
+          <span class="common-light-label">⚡ Спільне світло:</span>
+          <span id="commonLightChips" style="display: flex; flex-wrap: wrap; gap: 5px;"></span>
+        </div>
+      </div>
+
+      <div id="status" class="status"></div>
+
+      <div id="diffBox" class="diff-box">
+        <div class="diff-header">
+          <span>Зміни порівняно з попереднім графіком:</span>
+          <button type="button" id="resetDiffBtn" class="diff-clear-btn">Скинути порівняння</button>
+        </div>
+        <div id="diffItems" class="diff-items"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="previewPanel" style="display: none;">
+      <div class="chart-section-header">
+        <span class="preview-title">Готовий графік</span>
+        <div class="queue-pills-group">
+          <span class="queue-selector-title">Черги:</span>
+          <div id="queuePills" class="queue-pills-group"></div>
+          <button type="button" id="toggleAllQueuesBtn" class="mini-link-btn" title="Обрати всі черги" aria-pressed="false">Всі</button>
+        </div>
+      </div>
+
+      <div class="preview-toolbar">
+        <div class="preview-controls">
+          <div class="preview-switches">
+            <label class="switch-label">
+              <input id="darkChartBgInput" type="checkbox" checked />
+              <span class="switch-slider"></span>
+              <span>Темний фон графіка</span>
+            </label>
+            <label class="switch-label green-switch" title="Підсвічувати зеленим години, коли світло є одночасно в усіх обраних чергах">
+              <input id="highlightOverlapInput" type="checkbox" />
+              <span class="switch-slider"></span>
+              <span>Спільне світло (зелений)</span>
+            </label>
+            <label class="switch-label orange-switch" title="Заливати клітинки кольором змін: помаранчевим — додані відключення, світло-м'ятним — зняті">
+              <input id="highlightChangesInput" type="checkbox" />
+              <span class="switch-slider"></span>
+              <span>Підсвітити зміни</span>
+            </label>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <button type="button" class="action-btn export-bordered" id="copyImgBtn">Копіювати картинку</button>
+          <button type="button" class="action-btn export-bordered" id="downloadBtn">Завантажити PNG</button>
+        </div>
+      </div>
+
+      <div class="preview-wrap">
+        <canvas id="outCanvas"></canvas>
+      </div>
+    </div>
+
+    <footer id="appFooter" class="page-footer">made in Atrall v38.1.10</footer>
+  </div>
+
+  <canvas id="workCanvas" style="display:none;"></canvas>
+
+  <script>
+    (function () {
+      const APP_VERSION = "38.1.10";
+      const APP_WATERMARK = "made in Atrall v" + APP_VERSION;
+      const ALL_QUEUES_ORDER = [
+        "1.1", "1.2", "2.1", "2.2", "3.1", "3.2",
+        "4.1", "4.2", "5.1", "5.2", "6.1", "6.2"
+      ];
+      const TARGET_DOT1_QUEUES = ["1.1", "2.1", "3.1", "4.1", "5.1", "6.1"];
+      const MONTHS_GENITIVE = [
+        "січня", "лютого", "березня", "квітня", "травня", "червня",
+        "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"
+      ];
+      const WEEKDAYS_FULL = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п'ятниця", "субота"];
+      const YELLOW = "#F7DB2D";
+
+      const THEMES = {
+        dark: {
+          canvasBg: "#14171F",
+          textMain: "#F3F4F6",
+          textDate: "#E5E7EB",
+          textHour: "#9CA3AF",
+          lineMain: "#4B5563",
+          borderCell: "#2E3440",
+          offBg: "#4B525E",
+          offText: "#F7DB2D",
+          overlapBg: "#16A34A",
+          overlapText: "#FFFFFF",
+          changedAddedFill: "#F97316",
+          changedAddedText: "#111827",
+          changedRemovedFill: "#6EE7B7",
+          changedRemovedText: "#064E3B"
+        },
+        light: {
+          canvasBg: "#FFFFFF",
+          textMain: "#3B3F46",
+          textDate: "#1F2937",
+          textHour: "#8A929A",
+          lineMain: "#3B3F46",
+          borderCell: "#A5ACB3",
+          offBg: "#5B636E",
+          offText: "#F7DB2D",
+          overlapBg: "#16A34A",
+          overlapText: "#FFFFFF",
+          changedAddedFill: "#EA580C",
+          changedAddedText: "#FFFFFF",
+          changedRemovedFill: "#34D399",
+          changedRemovedText: "#064E3B"
+        }
+      };
+
+      const darkChartBgInput = document.getElementById("darkChartBgInput");
+      const highlightOverlapInput = document.getElementById("highlightOverlapInput");
+      const highlightChangesInput = document.getElementById("highlightChangesInput");
+      const scheduleDateInput = document.getElementById("scheduleDateInput");
+      const versionBadge = document.getElementById("versionBadge");
+      const themeSliderBtn = document.getElementById("themeSliderBtn");
+      const toggleInputsBtn = document.getElementById("toggleInputsBtn");
+      const toggleInputsText = document.getElementById("toggleInputsText");
+      const collapsibleInputsBody = document.getElementById("collapsibleInputsBody");
+      const queuePillsContainer = document.getElementById("queuePills");
+      const toggleAllQueuesBtn = document.getElementById("toggleAllQueuesBtn");
+      const textInput = document.getElementById("textInput");
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const imgQueueList = document.getElementById("imgQueueList");
+      const renderBtn = document.getElementById("renderBtn");
+      const stepBackBtn = document.getElementById("stepBackBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const copyImgBtn = document.getElementById("copyImgBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const statusEl = document.getElementById("status");
+      const summaryCard = document.getElementById("summaryCard");
+      const summaryQueuesText = document.getElementById("summaryQueuesText");
+      const commonLightStrip = document.getElementById("commonLightStrip");
+      const commonLightChips = document.getElementById("commonLightChips");
+      const diffBox = document.getElementById("diffBox");
+      const diffItems = document.getElementById("diffItems");
+      const resetDiffBtn = document.getElementById("resetDiffBtn");
+      const outCanvas = document.getElementById("outCanvas");
+      const workCanvas = document.getElementById("workCanvas");
+      const previewPanel = document.getElementById("previewPanel");
+      const appFooter = document.getElementById("appFooter");
+
+      if (appFooter) {
+        appFooter.textContent = APP_WATERMARK;
+      }
+
+      let selectedQueues = new Set();
+      let queuesClearedExplicitly = false;
+      let uploadedImages = [];
+      let previousMap = null;
+      let currentMap = null;
+      let masterScheduleMap = {};
+      let activeQueues = [];
+      let fixedDateValue = "";
+      let hasGeneratedOnce = false;
+      let versionStack = [];
+
+      function createEmptyQueueData() {
+        return { hours: new Set(), intervals: [] };
+      }
+
+      function normalizeIntervals(rawIntervals) {
+        const cleaned = (rawIntervals || [])
+          .map(function (iv) {
+            const s = Math.max(0, Math.min(1440, Math.round(iv[0])));
+            const e = Math.max(0, Math.min(1440, Math.round(iv[1])));
+            return [s, e];
+          })
+          .filter(function (iv) { return iv[1] > iv[0]; })
+          .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+
+        const merged = [];
+        for (let i = 0; i < cleaned.length; i++) {
+          const cur = cleaned[i];
+          if (!merged.length) {
+            merged.push([cur[0], cur[1]]);
+          } else {
+            const last = merged[merged.length - 1];
+            if (cur[0] <= last[1]) {
+              last[1] = Math.max(last[1], cur[1]);
+            } else {
+              merged.push([cur[0], cur[1]]);
+            }
+          }
+        }
+        return merged;
+      }
+
+      function intervalsToAffectedHours(intervals) {
+        const hours = new Set();
+        for (let h = 0; h < 24; h++) {
+          const hStart = h * 60;
+          const hEnd = (h + 1) * 60;
+          for (let i = 0; i < intervals.length; i++) {
+            if (intervals[i][0] < hEnd && intervals[i][1] > hStart) {
+              hours.add(h);
+              break;
+            }
+          }
+        }
+        return hours;
+      }
+
+      function hoursToIntervals(hoursSet) {
+        const sorted = Array.from(hoursSet || []).sort(function (a, b) { return a - b; });
+        const ivs = [];
+        for (let i = 0; i < sorted.length; i++) {
+          const h = sorted[i];
+          ivs.push([h * 60, (h + 1) * 60]);
+        }
+        return normalizeIntervals(ivs);
+      }
+
+      function makeQueueData(hoursSet, intervalsArr) {
+        const normIvs = intervalsArr && intervalsArr.length
+          ? normalizeIntervals(intervalsArr)
+          : hoursToIntervals(hoursSet);
+        const hrs = hoursSet && hoursSet.size
+          ? new Set(Array.from(hoursSet))
+          : intervalsToAffectedHours(normIvs);
+        intervalsToAffectedHours(normIvs).forEach(function (h) { hrs.add(h); });
+        return { hours: hrs, intervals: normIvs };
+      }
+
+      function cloneQueueData(qd) {
+        if (!qd) return createEmptyQueueData();
+        return {
+          hours: new Set(Array.from(qd.hours || [])),
+          intervals: normalizeIntervals(qd.intervals || [])
+        };
+      }
+
+      function cloneMap(mapObj) {
+        const copy = {};
+        Object.keys(mapObj || {}).forEach(function (k) {
+          copy[k] = cloneQueueData(mapObj[k]);
+        });
+        return copy;
+      }
+
+      function syncMasterMapFrom(mapObj) {
+        if (!mapObj) return;
+        Object.keys(mapObj).forEach(function (q) {
+          masterScheduleMap[q] = cloneQueueData(mapObj[q]);
+        });
+      }
+
+      function getHourHalfFill(qd, hour) {
+        const hStart = hour * 60;
+        const hMid = hStart + 30;
+        const hEnd = (hour + 1) * 60;
+        const ivs = (qd && qd.intervals) || [];
+
+        let firstHalfOff = false;
+        let secondHalfOff = false;
+        let totalOffMin = 0;
+
+        for (let i = 0; i < ivs.length; i++) {
+          const s = ivs[i][0];
+          const e = ivs[i][1];
+          const ovStart = Math.max(hStart, s);
+          const ovEnd = Math.min(hEnd, e);
+          if (ovEnd > ovStart) {
+            totalOffMin += (ovEnd - ovStart);
+          }
+          if (s < hMid && e > hStart) firstHalfOff = true;
+          if (s < hEnd && e > hMid) secondHalfOff = true;
+        }
+
+        if (totalOffMin === 0 && qd && qd.hours && qd.hours.has(hour)) {
+          return { ratio: 1, firstHalf: true, secondHalf: true };
+        }
+
+        const ratio = Math.min(1, totalOffMin / 60);
+        return {
+          ratio: ratio,
+          firstHalf: firstHalfOff,
+          secondHalf: secondHalfOff
+        };
+      }
+
+      function formatIntervalsHuman(intervals) {
+        const norm = normalizeIntervals(intervals || []);
+        if (!norm.length) return "немає";
+        return norm.map(function (iv) {
+          const sh = String(Math.floor(iv[0] / 60)).padStart(2, "0");
+          const sm = String(iv[0] % 60).padStart(2, "0");
+          const eh = String(Math.floor(iv[1] / 60)).padStart(2, "0");
+          const em = String(iv[1] % 60).padStart(2, "0");
+          return sh + ":" + sm + "–" + eh + ":" + em;
+        }).join(", ");
+      }
+
+      function splitLines(str) {
+        return String(str || "").split(/\r\n|\r|\n/);
+      }
+
+      function isQueueMentionedInLine(line, queueCode) {
+        const idx = line.indexOf(queueCode);
+        if (idx === -1) return false;
+        const before = idx > 0 ? line[idx - 1] : "";
+        const after = idx + queueCode.length < line.length ? line[idx + queueCode.length] : "";
+        const isDigitOrDot = (ch) => (ch >= "0" && ch <= "9") || ch === ".";
+        return !isDigitOrDot(before) && !isDigitOrDot(after);
+      }
+
+      function isBoilerplateLine(lowerLine) {
+        return (
+          lowerLine.indexOf("укренерго") !== -1 ||
+          lowerLine.indexOf("ворожі обстріли") !== -1 ||
+          lowerLine.indexOf("ракетно-дронов") !== -1 ||
+          lowerLine.indexOf("будуть застосовані графіки") !== -1 ||
+          lowerLine.indexOf("для всіх споживачів") !== -1
+        );
+      }
+
+      function detectMentionedTargetQueuesInText(rawText) {
+        const found = new Set();
+        if (!rawText) return found;
+        const lines = splitLines(rawText);
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (isBoilerplateLine(line.toLowerCase())) continue;
+          for (let j = 0; j < TARGET_DOT1_QUEUES.length; j++) {
+            const q = TARGET_DOT1_QUEUES[j];
+            if (isQueueMentionedInLine(line, q)) {
+              found.add(q);
+            }
+          }
+        }
+        return found;
+      }
+
+      function getAutoHighlightQueuesFromText(rawText) {
+        const cleaned = stripHeaderAnnouncement(rawText);
+        if (!cleaned.trim()) return [];
+
+        const mentionedTarget = [];
+        const lines = splitLines(cleaned);
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          for (let j = 0; j < TARGET_DOT1_QUEUES.length; j++) {
+            const q = TARGET_DOT1_QUEUES[j];
+            if (isQueueMentionedInLine(line, q) && mentionedTarget.indexOf(q) === -1) {
+              mentionedTarget.push(q);
+            }
+          }
+        }
+
+        return mentionedTarget;
+      }
+
+      function hasAnyParsedSourceData() {
+        const hasText = Boolean(textInput.value && textInput.value.trim());
+        const hasFullGrid = uploadedImages.some(function (item) { return item.mode === "full_grid" && item.gridMap; });
+        const hasSingleBar = uploadedImages.some(function (item) { return item.mode === "single_bar"; });
+        return hasGeneratedOnce || hasText || hasFullGrid || hasSingleBar;
+      }
+
+      function hasAnyInputData() {
+        const hasText = Boolean(textInput.value && textInput.value.trim());
+        const hasImages = uploadedImages.length > 0;
+        return hasGeneratedOnce || selectedQueues.size > 0 || hasText || hasImages;
+      }
+
+      function getSingleBarTargetQueues() {
+        return uploadedImages
+          .filter(function (x) { return x.mode === "single_bar" && x.assignedQueue; })
+          .map(function (x) { return x.assignedQueue; });
+      }
+
+      function getKnownQueuesPool() {
+        const pool = new Set();
+        Object.keys(masterScheduleMap || {}).forEach(function (q) {
+          if (TARGET_DOT1_QUEUES.indexOf(q) !== -1) pool.add(q);
+        });
+        if (currentMap) {
+          Object.keys(currentMap).forEach(function (q) {
+            if (TARGET_DOT1_QUEUES.indexOf(q) !== -1) pool.add(q);
+          });
+        }
+        if (activeQueues && activeQueues.length) {
+          activeQueues.forEach(function (q) {
+            if (TARGET_DOT1_QUEUES.indexOf(q) !== -1) pool.add(q);
+          });
+        }
+        return TARGET_DOT1_QUEUES.filter(function (q) { return pool.has(q); });
+      }
+
+      function getTargetQueues() {
+        if (selectedQueues.size > 0) {
+          return TARGET_DOT1_QUEUES.filter(function (q) { return selectedQueues.has(q); });
+        }
+        const fromText = detectMentionedTargetQueuesInText(textInput.value);
+        if (fromText.size > 0) {
+          return TARGET_DOT1_QUEUES.filter(function (q) { return fromText.has(q); });
+        }
+        if (queuesClearedExplicitly) {
+          const pool = getKnownQueuesPool();
+          if (pool.length > 0) return pool;
+        }
+        const hasFullGrid = uploadedImages.some(function (x) { return x.mode === "full_grid" && x.gridMap; });
+        if (hasFullGrid) {
+          return TARGET_DOT1_QUEUES.slice();
+        }
+        const singleBarQueues = getSingleBarTargetQueues();
+        if (singleBarQueues.length > 0) {
+          const mergedSet = new Set(singleBarQueues);
+          getKnownQueuesPool().forEach(function (q) { mergedSet.add(q); });
+          return TARGET_DOT1_QUEUES.filter(function (q) { return mergedSet.has(q); });
+        }
+        if (textInput.value && textInput.value.trim()) {
+          return ["4.1"];
+        }
+        const fallbackPool = getKnownQueuesPool();
+        if (fallbackPool.length > 0) return fallbackPool;
+        return [];
+      }
+
+      function syncMainAndBackButtons() {
+        const canRender = hasAnyInputData();
+        renderBtn.disabled = !canRender;
+
+        if (hasGeneratedOnce) {
+          renderBtn.textContent = "Оновити графік";
+          renderBtn.classList.add("is-update");
+          renderBtn.title = "Оновити поточний графік новими даними";
+          versionBadge.style.display = "inline-flex";
+          versionBadge.textContent = "Версія " + versionStack.length;
+        } else {
+          renderBtn.textContent = "Побудувати графік";
+          renderBtn.classList.remove("is-update");
+          renderBtn.title = canRender
+            ? "Побудувати графік"
+            : "Оберіть черги, вставте текст або завантажте скріншот";
+          versionBadge.style.display = "none";
+        }
+
+        stepBackBtn.style.display = versionStack.length > 1 ? "" : "none";
+      }
+
+      function syncToggleAllButtonState() {
+        const allSelected = TARGET_DOT1_QUEUES.every(function (q) { return selectedQueues.has(q); });
+        toggleAllQueuesBtn.textContent = allSelected ? "Зняти вибір" : "Всі";
+        toggleAllQueuesBtn.title = allSelected ? "Зняти вибір з усіх черг" : "Обрати всі черги";
+        toggleAllQueuesBtn.classList.toggle("active-all", allSelected);
+        toggleAllQueuesBtn.setAttribute("aria-pressed", allSelected ? "true" : "false");
+      }
+
+      function formatHoursList(arrOrSet) {
+        const arr = Array.from(arrOrSet).sort(function (a, b) { return a - b; });
+        return arr.length
+          ? arr.map(function (h) { return String(h).padStart(2, "0"); }).join(", ")
+          : "немає";
+      }
+
+      function hoursSetToRanges(hoursSet) {
+        const sorted = Array.from(hoursSet).sort(function (a, b) { return a - b; });
+        if (!sorted.length) return [];
+        const ranges = [];
+        let start = sorted[0];
+        let prev = sorted[0];
+
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i] === prev + 1) {
+            prev = sorted[i];
+          } else {
+            ranges.push(String(start).padStart(2, "0") + ":00–" + String(prev + 1).padStart(2, "0") + ":00");
+            start = sorted[i];
+            prev = sorted[i];
+          }
+        }
+        ranges.push(String(start).padStart(2, "0") + ":00–" + String(prev + 1).padStart(2, "0") + ":00");
+        return ranges;
+      }
+
+      function formatDateObjToUaOriginal(d) {
+        const day = d.getDate();
+        const monthName = MONTHS_GENITIVE[d.getMonth()] || "";
+        const weekdayFull = WEEKDAYS_FULL[d.getDay()] || "";
+        return day + " " + monthName + ", " + weekdayFull;
+      }
+
+      function resolveWeekdayForDayMonth(day, monthIdx) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const candidate = new Date(year, monthIdx, day);
+        if (candidate.getFullYear() === year && candidate.getMonth() === monthIdx && candidate.getDate() === day) {
+          return WEEKDAYS_FULL[candidate.getDay()] || "";
+        }
+        return "";
+      }
+
+      function parseNumericDateToUaOriginal(rawDate) {
+        const m = rawDate.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?$/);
+        if (!m) return rawDate.trim();
+        const day = parseInt(m[1], 10);
+        const monthIdx = parseInt(m[2], 10) - 1;
+        if (monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31) return rawDate.trim();
+        let year = m[3] ? parseInt(m[3], 10) : (new Date()).getFullYear();
+        if (year < 100) year += 2000;
+        const d = new Date(year, monthIdx, day);
+        if (d.getFullYear() === year && d.getMonth() === monthIdx && d.getDate() === day) {
+          return formatDateObjToUaOriginal(d);
+        }
+        return day + " " + MONTHS_GENITIVE[monthIdx];
+      }
+
+      function normalizeOcrDateString(str) {
+        let s = String(str || "")
+          .replace(/\s+/g, " ")
+          .replace(/\s*,\s*/g, ", ")
+          .trim();
+
+        const months = "(січня|лютого|березня|квітня|травня|червня|липня|серпня|вересня|жовтня|листопада|грудня)";
+        const zBeforeMonth = new RegExp("(^|[^а-яіїєґА-ЯІЇЄҐ0-9])[Зз3]\\s+" + months, "gi");
+        s = s.replace(zBeforeMonth, function (_, prefix, m) {
+          return prefix + "3 " + m;
+        });
+
+        return s;
+      }
+
+      function extractDateFromText(rawText) {
+        const normalized = normalizeOcrDateString(rawText);
+        if (!normalized) return "";
+
+        const shortToFull = {
+          "пн": "понеділок",
+          "вт": "вівторок",
+          "ср": "середа",
+          "чт": "четвер",
+          "пт": "п'ятниця",
+          "пятниця": "п'ятниця",
+          "сб": "субота",
+          "нд": "неділя"
+        };
+
+        const monthPattern = "(січня|лютого|березня|квітня|травня|червня|липня|серпня|вересня|жовтня|листопада|грудня)";
+        const wdPattern = "(понеділок|вівторок|середа|четвер|п'ятниця|пятниця|субота|неділя|пн|вт|ср|чт|пт|сб|нд)";
+        const uaRe = new RegExp("(?:^|[^\\d])(\\d{1,2})\\s+" + monthPattern + "(?:\\s*[,.;-]?\\s*" + wdPattern + "\\.?)?(?=$|[^а-яіїєґА-ЯІЇЄҐ']|[.,;!?])", "i");
+        const uaMatch = normalized.match(uaRe);
+
+        if (uaMatch) {
+          const day = parseInt(uaMatch[1], 10);
+          const month = uaMatch[2].toLowerCase();
+          const monthIdx = MONTHS_GENITIVE.indexOf(month);
+          let wd = "";
+          if (uaMatch[3]) {
+            const rawWd = uaMatch[3].toLowerCase().replace(/\.$/, "");
+            wd = shortToFull[rawWd] || rawWd;
+          } else if (monthIdx !== -1 && day >= 1 && day <= 31) {
+            wd = resolveWeekdayForDayMonth(day, monthIdx);
+          }
+          return wd ? (day + " " + month + ", " + wd) : (day + " " + month);
+        }
+
+        const numMatch = normalized.match(/(?:^|[^\d])(\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?)(?=$|[^\d./-])/);
+        if (numMatch) {
+          return parseNumericDateToUaOriginal(numMatch[1]);
+        }
+
+        if (/на\s+завтра/i.test(normalized)) {
+          const d = new Date();
+          d.setDate(d.getDate() + 1);
+          return formatDateObjToUaOriginal(d);
+        }
+        if (/на\s+сьогодні/i.test(normalized)) {
+          return formatDateObjToUaOriginal(new Date());
+        }
+        return "";
+      }
+
+      async function extractDateFromImageHeader(img) {
+        if (typeof Tesseract === "undefined" || !img) return "";
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return "";
+
+        const cropH = Math.max(70, Math.round(h * 0.25));
+        const scale = w < 1200 ? 2 : 1;
+
+        const softCanvas = document.createElement("canvas");
+        softCanvas.width = w * scale;
+        softCanvas.height = cropH * scale;
+        const sctx = softCanvas.getContext("2d");
+        sctx.drawImage(img, 0, 0, w, cropH, 0, 0, softCanvas.width, softCanvas.height);
+
+        const res1 = await Tesseract.recognize(softCanvas, "ukr");
+        const found1 = extractDateFromText(res1 && res1.data ? res1.data.text : "");
+        if (found1) return found1;
+
+        const sharpCanvas = document.createElement("canvas");
+        sharpCanvas.width = softCanvas.width;
+        sharpCanvas.height = softCanvas.height;
+        const hctx = sharpCanvas.getContext("2d");
+        hctx.drawImage(softCanvas, 0, 0);
+        const imgData = hctx.getImageData(0, 0, sharpCanvas.width, sharpCanvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = gray < 145 ? 0 : 255;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        hctx.putImageData(imgData, 0, 0);
+
+        const res2 = await Tesseract.recognize(sharpCanvas, "ukr");
+        return extractDateFromText(res2 && res2.data ? res2.data.text : "");
+      }
+
+      function stripHeaderAnnouncement(rawText) {
+        const lines = splitLines(rawText);
+        const filtered = lines.filter(function (line) {
+          return !isBoilerplateLine(line.toLowerCase());
+        });
+        return filtered.join("\n");
+      }
+
+      function toMinutesFromParts(hStr, mStr) {
+        const h = parseInt(hStr, 10);
+        const m = mStr ? parseInt(mStr, 10) : 0;
+        if (isNaN(h) || isNaN(m) || m < 0 || m > 59) return null;
+        if (h === 24 && m === 0) return 1440;
+        if (h < 0 || h > 23) return null;
+        return h * 60 + m;
+      }
+
+      function parseIntervalsDetailed(text) {
+        const cleaned = stripHeaderAnnouncement(text);
+        const intervals = [];
+        const hours = new Set();
+        const rangeRegex = /(?:^|[^\d])(\d{1,2})(?::(\d{2}))?\s*(?:-|\u2013|\u2014|до)\s*(\d{1,2})(?::(\d{2}))?/gi;
+        let match;
+
+        while ((match = rangeRegex.exec(cleaned)) !== null) {
+          const startMin = toMinutesFromParts(match[1], match[2]);
+          let endMin = toMinutesFromParts(match[3], match[4]);
+          if (startMin === null || endMin === null) continue;
+          if (endMin === 0 && startMin > 0) endMin = 1440;
+          if (startMin === 0 && endMin === 1440 && /област|графік/i.test(cleaned)) continue;
+
+          if (startMin === endMin) {
+            intervals.push([0, 1440]);
+            for (let h = 0; h < 24; h++) hours.add(h);
+          } else if (endMin > startMin) {
+            intervals.push([startMin, endMin]);
+          } else {
+            intervals.push([startMin, 1440]);
+            intervals.push([0, endMin]);
+          }
+        }
+
+        const norm = normalizeIntervals(intervals);
+        intervalsToAffectedHours(norm).forEach(function (h) { hours.add(h); });
+        return { hours: hours, intervals: norm };
+      }
+
+      function updateViewFromSelectionOnly() {
+        if (!hasAnyParsedSourceData()) return;
+        const targetQueues = getTargetQueues();
+        if (targetQueues.length === 0) {
+          setPreviewVisible(false);
+          summaryCard.classList.remove("visible");
+          statusEl.textContent = "Оберіть хоча б одну чергу для відображення графіка.";
+          return;
+        }
+
+        const viewMap = {};
+        targetQueues.forEach(function (q) {
+          if (masterScheduleMap[q]) {
+            viewMap[q] = cloneQueueData(masterScheduleMap[q]);
+          } else if (currentMap && currentMap[q]) {
+            viewMap[q] = cloneQueueData(currentMap[q]);
+          } else {
+            viewMap[q] = createEmptyQueueData();
+          }
+        });
+
+        currentMap = cloneMap(viewMap);
+        activeQueues = targetQueues.slice();
+
+        setPreviewVisible(true);
+        drawCompactSchedule(viewMap);
+        renderSummaryCard(targetQueues, viewMap);
+        if (previousMap) {
+          renderDiff(previousMap, viewMap, targetQueues);
+        }
+        syncMainAndBackButtons();
+
+        statusEl.textContent = selectedQueues.size === 0 && queuesClearedExplicitly
+          ? "Вибір пігульок знято — показано всі наявні черги (версія " + versionStack.length + ")."
+          : "Показано черги: " + targetQueues.join(", ") + " (версія " + versionStack.length + ").";
+      }
+
+      function renderQueuePills() {
+        queuePillsContainer.innerHTML = "";
+        TARGET_DOT1_QUEUES.forEach(function (q) {
+          const isSelected = selectedQueues.has(q);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "queue-pill" + (isSelected ? " active" : "");
+          btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+          btn.textContent = q;
+
+          btn.addEventListener("click", function () {
+            if (selectedQueues.has(q)) {
+              selectedQueues.delete(q);
+              if (selectedQueues.size === 0) {
+                queuesClearedExplicitly = true;
+              }
+            } else {
+              if (queuesClearedExplicitly && selectedQueues.size === 0) {
+                selectedQueues = new Set([q]);
+              } else {
+                selectedQueues.add(q);
+              }
+              queuesClearedExplicitly = false;
+            }
+            renderQueuePills();
+            renderImageQueueUI();
+            if (hasGeneratedOnce) {
+              updateViewFromSelectionOnly();
+            } else if (textInput.value.trim() || uploadedImages.length > 0) {
+              syncMainAndBackButtons();
+            }
+          });
+
+          queuePillsContainer.appendChild(btn);
+        });
+        syncToggleAllButtonState();
+        syncMainAndBackButtons();
+      }
+
+      toggleAllQueuesBtn.addEventListener("click", function () {
+        const allSelected = TARGET_DOT1_QUEUES.every(function (q) { return selectedQueues.has(q); });
+        if (allSelected) {
+          selectedQueues = new Set();
+          queuesClearedExplicitly = true;
+        } else {
+          selectedQueues = new Set(TARGET_DOT1_QUEUES);
+          queuesClearedExplicitly = false;
+        }
+        renderQueuePills();
+        renderImageQueueUI();
+        if (hasGeneratedOnce) {
+          updateViewFromSelectionOnly();
+        } else {
+          syncMainAndBackButtons();
+        }
+      });
+
+      toggleInputsBtn.addEventListener("click", function () {
+        const isExpanded = toggleInputsBtn.getAttribute("aria-expanded") === "true";
+        const nextExpanded = !isExpanded;
+        toggleInputsBtn.setAttribute("aria-expanded", nextExpanded ? "true" : "false");
+        toggleInputsText.textContent = nextExpanded ? "Згорнути" : "Розгорнути";
+        collapsibleInputsBody.classList.toggle("collapsed", !nextExpanded);
+      });
+
+      textInput.addEventListener("input", function () {
+        if (textInput.value.trim()) {
+          queuesClearedExplicitly = false;
+        }
+        if (!hasGeneratedOnce && !fixedDateValue) {
+          const autoDate = extractDateFromText(textInput.value);
+          if (autoDate && !scheduleDateInput.value.trim()) {
+            scheduleDateInput.value = autoDate;
+          }
+        }
+
+        const autoQueues = getAutoHighlightQueuesFromText(textInput.value);
+        if (autoQueues.length > 0) {
+          let changed = false;
+          autoQueues.forEach(function (q) {
+            if (!selectedQueues.has(q)) {
+              selectedQueues.add(q);
+              changed = true;
+            }
+          });
+          if (changed) {
+            queuesClearedExplicitly = false;
+            renderQueuePills();
+            renderImageQueueUI();
+          }
+        }
+
+        syncMainAndBackButtons();
+      });
+
+      function toggleDayNightTheme() {
+        const nextIsDay = !document.body.classList.contains("light-ui");
+        document.body.classList.toggle("light-ui", nextIsDay);
+        themeSliderBtn.setAttribute("aria-checked", nextIsDay ? "true" : "false");
+      }
+
+      themeSliderBtn.addEventListener("click", toggleDayNightTheme);
+
+      function parseFromText(rawText, targetQueues) {
+        const cleanedText = stripHeaderAnnouncement(rawText);
+        const result = {};
+        const explicitlyMentioned = new Set();
+        targetQueues.forEach(function (q) { result[q] = createEmptyQueueData(); });
+
+        const lines = splitLines(cleanedText).map(function (l) { return l.trim(); }).filter(Boolean);
+        let activeQueuesForBlock = [];
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const matchedTargetQs = [];
+          let mentionedAnyQueue = false;
+
+          for (let j = 0; j < ALL_QUEUES_ORDER.length; j++) {
+            const q = ALL_QUEUES_ORDER[j];
+            if (isQueueMentionedInLine(line, q)) {
+              mentionedAnyQueue = true;
+              if (targetQueues.indexOf(q) !== -1) {
+                matchedTargetQs.push(q);
+              }
+            }
+          }
+
+          const parsedLine = parseIntervalsDetailed(line);
+
+          if (mentionedAnyQueue) {
+            activeQueuesForBlock = matchedTargetQs;
+            matchedTargetQs.forEach(function (q) {
+              explicitlyMentioned.add(q);
+              const mergedIvs = normalizeIntervals(result[q].intervals.concat(parsedLine.intervals));
+              result[q] = makeQueueData(null, mergedIvs);
+            });
+          } else if (parsedLine.intervals.length > 0 && activeQueuesForBlock.length > 0) {
+            activeQueuesForBlock.forEach(function (q) {
+              explicitlyMentioned.add(q);
+              const mergedIvs = normalizeIntervals(result[q].intervals.concat(parsedLine.intervals));
+              result[q] = makeQueueData(null, mergedIvs);
+            });
+          }
+        }
+
+        const anyMatched = explicitlyMentioned.size > 0 || Object.keys(result).some(function (k) { return result[k].intervals.length > 0; });
+        if (!anyMatched && cleanedText.trim()) {
+          const fallbackParsed = parseIntervalsDetailed(cleanedText);
+          if (fallbackParsed.intervals.length > 0) {
+            targetQueues.forEach(function (q) {
+              result[q] = cloneQueueData(fallbackParsed);
+              explicitlyMentioned.add(q);
+            });
+          }
+        }
+
+        return { map: result, mentioned: explicitlyMentioned };
+      }
+
+      function isYellowPixel(r, g, b) {
+        return r > 170 && g > 145 && b < 135 && (r - b) > 55;
+      }
+      function isDarkGrayPixel(r, g, b) {
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        return r < 155 && g < 165 && b < 180 && (maxC - minC) < 55 && maxC > 40;
+      }
+      function isLightGrayPixel(r, g, b) {
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        return maxC >= 165 && maxC <= 238 && (maxC - minC) < 35;
+      }
+
+      function detectFullGridAllQueues(img) {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return null;
+
+        workCanvas.width = w;
+        workCanvas.height = h;
+        const wctx = workCanvas.getContext("2d");
+        wctx.clearRect(0, 0, w, h);
+        wctx.drawImage(img, 0, 0, w, h);
+        const data = wctx.getImageData(0, 0, w, h).data;
+
+        function pixelAt(px, py) {
+          const ix = Math.max(0, Math.min(w - 1, Math.round(px)));
+          const iy = Math.max(0, Math.min(h - 1, Math.round(py)));
+          const idx = (iy * w + ix) * 4;
+          return [data[idx], data[idx + 1], data[idx + 2]];
+        }
+
+        function classifyCell(cx, cy, cw, ch) {
+          const cols = [0.22, 0.38, 0.62, 0.78];
+          const rows = [0.25, 0.50, 0.75];
+          let yellowVotes = 0;
+          let darkVotes = 0;
+
+          for (let ri = 0; ri < rows.length; ri++) {
+            for (let ci = 0; ci < cols.length; ci++) {
+              const rgb = pixelAt(cx + cw * cols[ci], cy + ch * rows[ri]);
+              if (isYellowPixel(rgb[0], rgb[1], rgb[2])) yellowVotes++;
+              else if (isDarkGrayPixel(rgb[0], rgb[1], rgb[2])) darkVotes++;
+            }
+          }
+          return darkVotes > yellowVotes;
+        }
+
+        const xScanStart = Math.floor(w * 0.14);
+        const xScanEnd = Math.floor(w * 0.96);
+        const rowScores = [];
+
+        for (let y = 0; y < h; y++) {
+          let coloredCount = 0;
+          for (let x = xScanStart; x < xScanEnd; x += 2) {
+            const rgb = pixelAt(x, y);
+            if (isYellowPixel(rgb[0], rgb[1], rgb[2]) || isDarkGrayPixel(rgb[0], rgb[1], rgb[2])) {
+              coloredCount++;
+            }
+          }
+          rowScores.push({ y: y, coloredCount: coloredCount });
+        }
+
+        const maxScore = rowScores.reduce(function (acc, item) { return Math.max(acc, item.coloredCount); }, 0);
+        const threshold = Math.max(20, maxScore * 0.35);
+        const activeYs = rowScores.filter(function (item) { return item.coloredCount >= threshold; }).map(function (item) { return item.y; });
+
+        if (activeYs.length < 12) return null;
+
+        const bands = [];
+        let s = activeYs[0];
+        let p = activeYs[0];
+        for (let i = 1; i < activeYs.length; i++) {
+          if (activeYs[i] - p > 3) {
+            bands.push([s, p]);
+            s = activeYs[i];
+          }
+          p = activeYs[i];
+        }
+        bands.push([s, p]);
+
+        let queueBands = [];
+        const rowHeights = bands.map(function (b) { return b[1] - b[0] + 1; }).sort(function (a, b) { return a - b; });
+        const medianRowH = rowHeights[Math.floor(rowHeights.length / 2)] || 10;
+        const validBands = bands.filter(function (b) { return (b[1] - b[0] + 1) >= medianRowH * 0.6; });
+
+        if (validBands.length >= 12) {
+          let bestStartIdx = 0;
+          let bestScore = Infinity;
+          for (let i = 0; i <= validBands.length - 12; i++) {
+            let variance = 0;
+            for (let k = 0; k < 11; k++) {
+              const c1 = (validBands[i + k][0] + validBands[i + k][1]) / 2;
+              const c2 = (validBands[i + k + 1][0] + validBands[i + k + 1][1]) / 2;
+              variance += Math.abs((c2 - c1) - medianRowH);
+            }
+            if (variance < bestScore) {
+              bestScore = variance;
+              bestStartIdx = i;
+            }
+          }
+          queueBands = validBands.slice(bestStartIdx, bestStartIdx + 12);
+        } else {
+          const tallBands = bands.filter(function (b) { return (b[1] - b[0] + 1) >= 120; });
+          if (!tallBands.length) return null;
+          tallBands.sort(function (a, b) { return (b[1] - b[0]) - (a[1] - a[0]); });
+          const gTop = tallBands[0][0];
+          const gBot = tallBands[0][1];
+          const stepH = (gBot - gTop + 1) / 12;
+          for (let i = 0; i < 12; i++) {
+            queueBands.push([gTop + i * stepH + 2, gTop + (i + 1) * stepH - 2]);
+          }
+        }
+
+        let leftX = w;
+        let rightX = 0;
+        for (let bi = 0; bi < queueBands.length; bi++) {
+          const midY = Math.round((queueBands[bi][0] + queueBands[bi][1]) / 2);
+          for (let x = Math.floor(w * 0.08); x < w; x++) {
+            const rgb = pixelAt(x, midY);
+            if (isYellowPixel(rgb[0], rgb[1], rgb[2]) || isDarkGrayPixel(rgb[0], rgb[1], rgb[2])) {
+              if (x < leftX) leftX = x;
+              if (x > rightX) rightX = x;
+            }
+          }
+        }
+
+        if (leftX >= rightX || (rightX - leftX) < 100) return null;
+
+        const cellW = (rightX - leftX + 1) / 24;
+        const detected = {};
+        ALL_QUEUES_ORDER.forEach(function (q, idx) {
+          if (!q.endsWith(".1")) return;
+          const hrs = new Set();
+          if (idx < queueBands.length) {
+            const rTop = queueBands[idx][0];
+            const rBot = queueBands[idx][1];
+            const cellH = Math.max(6, rBot - rTop + 1);
+            for (let hour = 0; hour < 24; hour++) {
+              if (classifyCell(leftX + hour * cellW, rTop, cellW, cellH)) {
+                hrs.add(hour);
+              }
+            }
+          }
+          detected[q] = makeQueueData(hrs, hoursToIntervals(hrs));
+        });
+
+        return detected;
+      }
+
+      function detectSingleBarCard(img, fileName) {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return null;
+
+        workCanvas.width = w;
+        workCanvas.height = h;
+        const wctx = workCanvas.getContext("2d");
+        wctx.clearRect(0, 0, w, h);
+        wctx.drawImage(img, 0, 0, w, h);
+        const data = wctx.getImageData(0, 0, w, h).data;
+
+        function pixelAt(px, py) {
+          const ix = Math.max(0, Math.min(w - 1, Math.round(px)));
+          const iy = Math.max(0, Math.min(h - 1, Math.round(py)));
+          const idx = (iy * w + ix) * 4;
+          return [data[idx], data[idx + 1], data[idx + 2]];
+        }
+
+        function isSlotPixel(r, g, b) {
+          return isLightGrayPixel(r, g, b) || isDarkGrayPixel(r, g, b) || isYellowPixel(r, g, b);
+        }
+
+        const yStart = Math.floor(h * 0.25);
+        const yEnd = Math.floor(h * 0.78);
+        let bestRow = null;
+
+        for (let y = yStart; y < yEnd; y++) {
+          let firstX = -1;
+          let lastX = -1;
+          let slotPixels = 0;
+          for (let x = 2; x < w - 2; x++) {
+            const rgb = pixelAt(x, y);
+            if (isSlotPixel(rgb[0], rgb[1], rgb[2])) {
+              if (firstX === -1) firstX = x;
+              lastX = x;
+              slotPixels++;
+            }
+          }
+          const span = lastX - firstX + 1;
+          if (firstX !== -1 && lastX > firstX && span >= w * 0.72 && slotPixels >= span * 0.72) {
+            if (!bestRow || slotPixels > bestRow.slotPixels) {
+              bestRow = { y: y, minX: firstX, maxX: lastX, span: span, slotPixels: slotPixels };
+            }
+          }
+        }
+
+        if (!bestRow) return null;
+
+        const sampleX = Math.round(bestRow.minX + bestRow.span * 0.08);
+        let topY = bestRow.y;
+        let botY = bestRow.y;
+        while (topY > 1) {
+          const rgb = pixelAt(sampleX, topY - 1);
+          if (isSlotPixel(rgb[0], rgb[1], rgb[2])) topY--;
+          else break;
+        }
+        while (botY < h - 2) {
+          const rgb = pixelAt(sampleX, botY + 1);
+          if (isSlotPixel(rgb[0], rgb[1], rgb[2])) botY++;
+          else break;
+        }
+
+        const barH = botY - topY + 1;
+        if (barH < 8 || barH > h * 0.25) return null;
+
+        const segW = bestRow.span / 24.0;
+        const halfW = segW / 2.0;
+        const offHours = new Set();
+        const rawIntervals = [];
+
+        function classifyHalf(halfStartX, halfWidth) {
+          let darkCount = 0;
+          let brightCount = 0;
+          let totalSamples = 0;
+          const xFracs = [0.22, 0.42, 0.58, 0.78];
+          const yFracs = [0.25, 0.5, 0.75];
+
+          for (let yi = 0; yi < yFracs.length; yi++) {
+            const py = topY + barH * yFracs[yi];
+            for (let xi = 0; xi < xFracs.length; xi++) {
+              const px = halfStartX + halfWidth * xFracs[xi];
+              const rgb = pixelAt(px, py);
+              totalSamples++;
+              if (isDarkGrayPixel(rgb[0], rgb[1], rgb[2])) {
+                darkCount++;
+              } else if (isYellowPixel(rgb[0], rgb[1], rgb[2]) || isLightGrayPixel(rgb[0], rgb[1], rgb[2])) {
+                brightCount++;
+              }
+            }
+          }
+          return darkCount > brightCount && darkCount >= Math.ceil(totalSamples * 0.35);
+        }
+
+        for (let hour = 0; hour < 24; hour++) {
+          const segStartX = bestRow.minX + hour * segW;
+          const firstHalfOff = classifyHalf(segStartX, halfW);
+          const secondHalfOff = classifyHalf(segStartX + halfW, halfW);
+
+          if (firstHalfOff && secondHalfOff) {
+            offHours.add(hour);
+            rawIntervals.push([hour * 60, (hour + 1) * 60]);
+          } else if (firstHalfOff) {
+            offHours.add(hour);
+            rawIntervals.push([hour * 60, hour * 60 + 30]);
+          } else if (secondHalfOff) {
+            offHours.add(hour);
+            rawIntervals.push([hour * 60 + 30, (hour + 1) * 60]);
+          }
+        }
+
+        const normIntervals = normalizeIntervals(rawIntervals);
+        let guessedQueue = null;
+        const safeName = String(fileName || "");
+        for (let i = 1; i <= 6; i++) {
+          const qCode = i + ".1";
+          if (isQueueMentionedInLine(safeName, qCode)) {
+            guessedQueue = qCode;
+            break;
+          }
+        }
+
+        return { hours: offHours, intervals: normIntervals, guessedQueue: guessedQueue };
+      }
+
+      function analyzeImage(img, fileName) {
+        const fullGrid = detectFullGridAllQueues(img);
+        if (fullGrid) {
+          return { mode: "full_grid", gridMap: fullGrid, hours: new Set(), intervals: [], guessedQueue: null };
+        }
+        const singleBar = detectSingleBarCard(img, fileName);
+        if (singleBar) {
+          return { mode: "single_bar", gridMap: null, hours: singleBar.hours, intervals: singleBar.intervals, guessedQueue: singleBar.guessedQueue };
+        }
+        return { mode: "unknown", gridMap: null, hours: new Set(), intervals: [], guessedQueue: null };
+      }
+
+      function getOverlapHoursSet(queueMap) {
+        const entries = Object.keys(queueMap).map(function (k) { return [k, queueMap[k]]; });
+        const overlap = new Set();
+        if (entries.length < 2) return overlap;
+
+        for (let h = 0; h < 24; h++) {
+          let lightCount = 0;
+          for (let i = 0; i < entries.length; i++) {
+            const qd = entries[i][1];
+            const fillInfo = getHourHalfFill(qd, h);
+            if (fillInfo.ratio < 1) lightCount++;
+          }
+          if (lightCount >= 2) overlap.add(h);
+        }
+        return overlap;
+      }
+
+      function getHalfChangeType(qdNew, qdOld, hour, halfIndex) {
+        if (!qdOld) return null;
+        const hStart = hour * 60;
+        const segStart = halfIndex === 0 ? hStart : hStart + 30;
+        const segEnd = halfIndex === 0 ? hStart + 30 : hStart + 60;
+
+        function hasAnyInSeg(qd) {
+          if (!qd || !qd.intervals || !qd.intervals.length) {
+            return Boolean(qd && qd.hours && qd.hours.has(hour));
+          }
+          for (let i = 0; i < qd.intervals.length; i++) {
+            if (qd.intervals[i][0] < segEnd && qd.intervals[i][1] > segStart) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        const wasOff = hasAnyInSeg(qdOld);
+        const isOff = hasAnyInSeg(qdNew);
+        if (!wasOff && isOff) return "added";
+        if (wasOff && !isOff) return "removed";
+        return null;
+      }
+
+      function drawRoundedCell(ctx, x, y, w, h, rTL, rTR, rBR, rBL) {
+        ctx.beginPath();
+        ctx.moveTo(x + rTL, y);
+        ctx.lineTo(x + w - rTR, y);
+        if (rTR > 0) ctx.quadraticCurveTo(x + w, y, x + w, y + rTR);
+        ctx.lineTo(x + w, y + h - rBR);
+        if (rBR > 0) ctx.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
+        ctx.lineTo(x + rBL, y + h);
+        if (rBL > 0) ctx.quadraticCurveTo(x, y + h, x, y + h - rBL);
+        ctx.lineTo(x, y + rTL);
+        if (rTL > 0) ctx.quadraticCurveTo(x, y, x + rTL, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawCompactSchedule(queueMap) {
+        const theme = darkChartBgInput.checked ? THEMES.dark : THEMES.light;
+        const showGreenOverlap = highlightOverlapInput.checked;
+        const showChangeHighlights = Boolean(previousMap) && highlightChangesInput.checked;
+        outCanvas.style.background = theme.canvasBg;
+
+        const entries = Object.keys(queueMap).map(function (k) { return [k, queueMap[k]]; });
+        const numRows = Math.max(1, entries.length);
+        const overlapHours = getOverlapHoursSet(queueMap);
+        const dateStr = (scheduleDateInput.value || "").trim();
+
+        const dpr = 2;
+        const startX = 78;
+        const cellW = 39;
+        const rowH = 32;
+        const dateHeaderH = dateStr ? 26 : 0;
+        const hourHeaderH = 26;
+        const padTop = 10;
+        const footerH = 18;
+        const padBottom = 10;
+
+        const cssW = startX + 24 * cellW + 14;
+        const cssH = padTop + dateHeaderH + hourHeaderH + numRows * rowH + footerH + padBottom;
+
+        outCanvas.width = cssW * dpr;
+        outCanvas.height = cssH * dpr;
+        outCanvas.style.width = cssW + "px";
+        outCanvas.style.height = cssH + "px";
+
+        const ctx = outCanvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = theme.canvasBg;
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        let cursorY = padTop;
+
+        if (dateStr) {
+          ctx.fillStyle = theme.textDate;
+          ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(dateStr, 14, cursorY + dateHeaderH / 2);
+          cursorY += dateHeaderH;
+        }
+
+        const gridTopY = cursorY + hourHeaderH;
+
+        ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+
+        for (let h = 0; h < 24; h++) {
+          const x = startX + h * cellW;
+          ctx.strokeStyle = theme.textHour;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, gridTopY - 18);
+          ctx.lineTo(x, gridTopY);
+          ctx.stroke();
+
+          ctx.fillStyle = theme.textHour;
+          const label = h === 23 ? "23:00" : String(h).padStart(2, "0");
+          ctx.fillText(label, x + 5, gridTopY - 4);
+        }
+
+        entries.forEach(function (pair, idx) {
+          const qName = pair[0];
+          const qd = pair[1] || createEmptyQueueData();
+          const prevQd = previousMap && previousMap[qName] ? previousMap[qName] : null;
+          const y = gridTopY + idx * rowH;
+
+          ctx.strokeStyle = theme.lineMain;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(8, y);
+          ctx.lineTo(startX + 24 * cellW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = theme.textMain;
+          ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(qName, 14, y + rowH / 2 + 1);
+
+          for (let h = 0; h < 24; h++) {
+            const x = startX + h * cellW;
+            const halfW = cellW / 2;
+            const info = getHourHalfFill(qd, h);
+            const isOverlapLight = showGreenOverlap && info.ratio < 1 && overlapHours.has(h);
+            const baseLightColor = isOverlapLight ? theme.overlapBg : YELLOW;
+
+            const leftChange = showChangeHighlights ? getHalfChangeType(qd, prevQd, h, 0) : null;
+            const rightChange = showChangeHighlights ? getHalfChangeType(qd, prevQd, h, 1) : null;
+
+            function getSubHalfColor(isOffHalf, changeType) {
+              if (changeType === "added") return theme.changedAddedFill;
+              if (changeType === "removed") return theme.changedRemovedFill;
+              return isOffHalf ? theme.offBg : baseLightColor;
+            }
+
+            if (info.ratio >= 0.999) {
+              ctx.fillStyle = getSubHalfColor(true, leftChange || rightChange);
+              const prevInfo = getHourHalfFill(qd, h - 1);
+              const nextInfo = getHourHalfFill(qd, h + 1);
+              const rLeft = prevInfo.ratio < 0.999 ? 5 : 0;
+              const rRight = nextInfo.ratio < 0.999 ? 5 : 0;
+              if (rLeft || rRight) {
+                drawRoundedCell(ctx, x, y, cellW, rowH, rLeft, rRight, rRight, rLeft);
+              } else {
+                ctx.fillRect(x, y, cellW, rowH);
+              }
+            } else if (info.ratio <= 0.001) {
+              ctx.fillStyle = getSubHalfColor(false, leftChange);
+              ctx.fillRect(x, y, halfW, rowH);
+              ctx.fillStyle = getSubHalfColor(false, rightChange);
+              ctx.fillRect(x + halfW, y, halfW, rowH);
+            } else {
+              ctx.fillStyle = getSubHalfColor(info.firstHalf, leftChange);
+              ctx.fillRect(x, y, halfW, rowH);
+
+              ctx.fillStyle = getSubHalfColor(info.secondHalf, rightChange);
+              ctx.fillRect(x + halfW, y, halfW, rowH);
+            }
+
+            ctx.strokeStyle = theme.borderCell;
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(x + 0.4, y + 0.4, cellW - 0.8, rowH - 0.8);
+
+            let textColor = null;
+            if (info.ratio >= 0.999) {
+              if (leftChange === "added" || rightChange === "added") textColor = theme.changedAddedText;
+              else if (leftChange === "removed" || rightChange === "removed") textColor = theme.changedRemovedText;
+              else textColor = theme.offText;
+            } else if (leftChange || rightChange || isOverlapLight) {
+              if (leftChange === "added" || rightChange === "added") textColor = theme.changedAddedText;
+              else if (leftChange === "removed" || rightChange === "removed") textColor = theme.changedRemovedText;
+              else textColor = theme.overlapText;
+            }
+
+            if (textColor) {
+              ctx.fillStyle = textColor;
+              ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(String(h).padStart(2, "0"), x + cellW / 2, y + rowH / 2 + 0.5);
+            }
+          }
+        });
+
+        const bottomY = gridTopY + numRows * rowH;
+        ctx.strokeStyle = theme.lineMain;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(8, bottomY);
+        ctx.lineTo(startX + 24 * cellW, bottomY);
+        ctx.stroke();
+
+        ctx.fillStyle = theme.textHour;
+        ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(APP_WATERMARK, startX + 24 * cellW, bottomY + footerH / 2 + 2);
+      }
+
+      function renderSummaryCard(targetQueues, nextMap) {
+        const overlap = getOverlapHoursSet(nextMap);
+        const summary = targetQueues.map(function (q) {
+          const hrs = (nextMap[q] && nextMap[q].hours) || new Set();
+          return "<strong>" + q + ":</strong> [" + formatHoursList(hrs) + "]";
+        }).join("  ·  ");
+        summaryQueuesText.innerHTML = summary;
+
+        const ranges = hoursSetToRanges(overlap);
+        commonLightChips.innerHTML = "";
+        if (ranges.length > 0) {
+          ranges.forEach(function (r) {
+            const chip = document.createElement("span");
+            chip.className = "slot-chip";
+            chip.textContent = r;
+            commonLightChips.appendChild(chip);
+          });
+          commonLightStrip.style.display = "flex";
+        } else {
+          commonLightStrip.style.display = "none";
+        }
+
+        summaryCard.classList.add("visible");
+      }
+
+      function renderDiff(prevObj, nextObj, targetQueues) {
+        if (!prevObj) {
+          diffBox.classList.remove("visible");
+          diffItems.innerHTML = "";
+          return;
+        }
+
+        diffItems.innerHTML = "";
+        let hasAnyDiff = false;
+
+        targetQueues.forEach(function (q) {
+          const oldQd = prevObj[q] || createEmptyQueueData();
+          const newQd = nextObj[q] || createEmptyQueueData();
+          const oldSet = oldQd.hours || new Set();
+          const newSet = newQd.hours || new Set();
+
+          const added = Array.from(newSet).filter(function (h) { return !oldSet.has(h); }).sort(function (a, b) { return a - b; });
+          const removed = Array.from(oldSet).filter(function (h) { return !newSet.has(h); }).sort(function (a, b) { return a - b; });
+
+          const oldIvsStr = formatIntervalsHuman(oldQd.intervals);
+          const newIvsStr = formatIntervalsHuman(newQd.intervals);
+
+          if (added.length > 0) {
+            hasAnyDiff = true;
+            const span = document.createElement("span");
+            span.className = "diff-tag added";
+            span.textContent = q + ": +відключення [" + formatHoursList(added) + "] (" + newIvsStr + ")";
+            diffItems.appendChild(span);
+          } else if (oldIvsStr !== newIvsStr) {
+            hasAnyDiff = true;
+            const span = document.createElement("span");
+            span.className = "diff-tag added";
+            span.textContent = q + ": інтервали " + oldIvsStr + " → " + newIvsStr;
+            diffItems.appendChild(span);
+          }
+
+          if (removed.length > 0) {
+            hasAnyDiff = true;
+            const span = document.createElement("span");
+            span.className = "diff-tag removed";
+            span.textContent = q + ": -знято відключення [" + formatHoursList(removed) + "]";
+            diffItems.appendChild(span);
+          }
+        });
+
+        if (!hasAnyDiff) {
+          const span = document.createElement("span");
+          span.className = "diff-tag same";
+          span.textContent = "Години відключень для обраних черг не змінилися";
+          diffItems.appendChild(span);
+        }
+
+        diffBox.classList.add("visible");
+      }
+
+      function renderImageQueueUI() {
+        const targetQueues = getTargetQueues();
+        imgQueueList.innerHTML = "";
+        if (!uploadedImages.length) return;
+
+        uploadedImages.forEach(function (item, idx) {
+          const row = document.createElement("div");
+          row.className = "img-item";
+
+          const left = document.createElement("div");
+          left.className = "img-item-left";
+
+          const thumb = document.createElement("img");
+          thumb.className = "img-thumb";
+          thumb.src = item.dataUrl;
+          thumb.alt = item.name;
+
+          const meta = document.createElement("div");
+          meta.className = "img-meta";
+
+          const title = document.createElement("div");
+          title.className = "img-title";
+          const modeLabel = item.mode === "full_grid"
+            ? "Повна сітка"
+            : (item.mode === "single_bar" ? "Картка 24 год" : "Не розпізнано");
+          title.textContent = "#" + (idx + 1) + " · " + item.name + " (" + modeLabel + ")";
+
+          const hoursInfo = document.createElement("div");
+          hoursInfo.className = "img-hours";
+          if (item.mode === "full_grid" && item.gridMap) {
+            const previewQueues = targetQueues.length ? targetQueues : TARGET_DOT1_QUEUES;
+            hoursInfo.textContent = previewQueues.map(function (q) {
+              const hrs = (item.gridMap[q] && item.gridMap[q].hours) || [];
+              return q + ": [" + formatHoursList(hrs) + "]";
+            }).join(" | ");
+          } else if (item.mode === "single_bar") {
+            const ivText = formatIntervalsHuman(item.intervals);
+            hoursInfo.textContent = "Відключення: [" + formatHoursList(item.hours) + "] (" + ivText + ")";
+          } else {
+            hoursInfo.textContent = "Сітку не знайдено — вкажи години в тексті зліва";
+          }
+
+          meta.appendChild(title);
+          meta.appendChild(hoursInfo);
+          left.appendChild(thumb);
+          left.appendChild(meta);
+
+          const controls = document.createElement("div");
+          controls.className = "img-controls";
+
+          if (item.mode === "single_bar") {
+            const select = document.createElement("select");
+            select.className = "img-queue-select";
+            select.title = "Оберіть чергу, яку оновлює ця картка";
+
+            TARGET_DOT1_QUEUES.forEach(function (q) {
+              const opt = document.createElement("option");
+              opt.value = q;
+              opt.textContent = "Черга " + q;
+              if (item.assignedQueue === q) opt.selected = true;
+              select.appendChild(opt);
+            });
+
+            select.addEventListener("change", function () {
+              item.assignedQueue = select.value;
+              if (hasGeneratedOnce) {
+                updateViewFromSelectionOnly();
+              }
+            });
+            controls.appendChild(select);
+          }
+
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "img-remove-btn";
+          rmBtn.textContent = "✕";
+          rmBtn.title = "Видалити картинку";
+          rmBtn.addEventListener("click", function () {
+            uploadedImages = uploadedImages.filter(function (x) { return x.id !== item.id; });
+            renderImageQueueUI();
+            syncMainAndBackButtons();
+            if (hasGeneratedOnce) {
+              updateViewFromSelectionOnly();
+            }
+          });
+          controls.appendChild(rmBtn);
+
+          row.appendChild(left);
+          row.appendChild(controls);
+          imgQueueList.appendChild(row);
+        });
+      }
+
+      function buildCombinedSchedule(targetQueues) {
+        const result = {};
+        targetQueues.forEach(function (q) {
+          if (masterScheduleMap[q]) {
+            result[q] = cloneQueueData(masterScheduleMap[q]);
+          } else if (currentMap && currentMap[q]) {
+            result[q] = cloneQueueData(currentMap[q]);
+          } else {
+            result[q] = createEmptyQueueData();
+          }
+        });
+
+        const textVal = textInput.value.trim();
+        const parsedText = textVal ? parseFromText(textVal, targetQueues) : null;
+
+        const fullGridItems = uploadedImages.filter(function (x) { return x.mode === "full_grid" && x.gridMap; });
+        if (fullGridItems.length > 0) {
+          const latestGrid = fullGridItems[fullGridItems.length - 1].gridMap;
+          targetQueues.forEach(function (q) {
+            if (latestGrid[q]) {
+              result[q] = cloneQueueData(latestGrid[q]);
+            }
+          });
+          if (parsedText) {
+            targetQueues.forEach(function (q) {
+              if (parsedText.mentioned.has(q)) {
+                result[q] = cloneQueueData(parsedText.map[q]);
+              }
+            });
+          }
+        } else if (parsedText) {
+          targetQueues.forEach(function (q) {
+            if (parsedText.mentioned.has(q) || parsedText.map[q].intervals.length > 0) {
+              result[q] = cloneQueueData(parsedText.map[q]);
+            }
+          });
+        }
+
+        uploadedImages
+          .filter(function (x) { return x.mode === "single_bar"; })
+          .forEach(function (card) {
+            const q = card.assignedQueue;
+            if (q) {
+              if (!result[q]) {
+                result[q] = createEmptyQueueData();
+              }
+              result[q] = makeQueueData(card.hours, card.intervals);
+            }
+          });
+
+        syncMasterMapFrom(result);
+        return result;
+      }
+
+      function setPreviewVisible(visible) {
+        previewPanel.style.display = visible ? "" : "none";
+      }
+
+      function runGeneration() {
+        const isFirstBuild = !hasGeneratedOnce;
+
+        if (isFirstBuild) {
+          const fromText = textInput.value.trim() ? extractDateFromText(textInput.value) : "";
+          const typedDate = scheduleDateInput.value.trim();
+          fixedDateValue = typedDate || fromText || "";
+          if (fixedDateValue) {
+            scheduleDateInput.value = fixedDateValue;
+          }
+        } else if (fixedDateValue) {
+          scheduleDateInput.value = fixedDateValue;
+        }
+
+        uploadedImages.forEach(function (item) {
+          const analysis = analyzeImage(item.img, item.name);
+          item.mode = analysis.mode;
+          item.gridMap = analysis.gridMap;
+          item.hours = analysis.hours;
+          item.intervals = analysis.intervals;
+          if (TARGET_DOT1_QUEUES.indexOf(item.assignedQueue) === -1) {
+            item.assignedQueue = analysis.guessedQueue || "1.1";
+          }
+        });
+
+        const hasFullGrid = uploadedImages.some(function (item) { return item.mode === "full_grid" && item.gridMap; });
+        if (hasFullGrid && selectedQueues.size === 0 && !queuesClearedExplicitly && !getAutoHighlightQueuesFromText(textInput.value).length) {
+          selectedQueues = new Set(TARGET_DOT1_QUEUES);
+        }
+
+        const targetQueues = getTargetQueues();
+        renderQueuePills();
+        renderImageQueueUI();
+
+        if (targetQueues.length === 0) {
+          setPreviewVisible(false);
+          summaryCard.classList.remove("visible");
+          statusEl.textContent = "Оберіть черги, вставте текст розкладу або додайте скріншот.";
+          syncMainAndBackButtons();
+          return;
+        }
+
+        const prevSnapshot = currentMap ? cloneMap(currentMap) : null;
+        const nextMap = buildCombinedSchedule(targetQueues);
+
+        if (prevSnapshot) {
+          previousMap = prevSnapshot;
+          highlightChangesInput.checked = true;
+          renderDiff(previousMap, nextMap, targetQueues);
+        } else {
+          previousMap = null;
+          highlightChangesInput.checked = false;
+          renderDiff(null, nextMap, targetQueues);
+        }
+
+        hasGeneratedOnce = true;
+        currentMap = cloneMap(nextMap);
+        activeQueues = targetQueues.slice();
+
+        versionStack.push({
+          map: cloneMap(nextMap),
+          prevMap: previousMap ? cloneMap(previousMap) : null,
+          queues: targetQueues.slice(),
+          date: fixedDateValue
+        });
+
+        textInput.value = "";
+        syncMainAndBackButtons();
+        setPreviewVisible(true);
+        drawCompactSchedule(nextMap);
+        renderSummaryCard(targetQueues, nextMap);
+
+        if (isFirstBuild) {
+          statusEl.textContent = "Побудовано графік (версія 1) для черг: " + targetQueues.join(", ") + ". Текст очищено — далі доступне оновлення.";
+        } else {
+          statusEl.textContent = "Оновлено графік до версії " + versionStack.length + " для черг: " + targetQueues.join(", ") + ". Зміни підсвічено.";
+        }
+      }
+
+      function handleStepBack() {
+        if (versionStack.length <= 1) return;
+        versionStack.pop();
+        const restored = versionStack[versionStack.length - 1];
+
+        currentMap = cloneMap(restored.map);
+        syncMasterMapFrom(currentMap);
+        previousMap = restored.prevMap ? cloneMap(restored.prevMap) : null;
+        highlightChangesInput.checked = Boolean(previousMap);
+        activeQueues = restored.queues.slice();
+        queuesClearedExplicitly = false;
+        fixedDateValue = restored.date || fixedDateValue;
+        if (fixedDateValue) {
+          scheduleDateInput.value = fixedDateValue;
+        }
+
+        syncMainAndBackButtons();
+        setPreviewVisible(true);
+        drawCompactSchedule(currentMap);
+        renderSummaryCard(activeQueues, currentMap);
+        renderDiff(previousMap, currentMap, activeQueues);
+
+        statusEl.textContent = "Крок назад: відновлено версію " + versionStack.length + " для черг: " + activeQueues.join(", ") + ".";
+      }
+
+      function addImageFile(file) {
+        if (!file || !file.type || !file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const dataUrl = e.target.result;
+          const img = new Image();
+          img.onload = async function () {
+            const analysis = analyzeImage(img, file.name || "clipboard.png");
+            uploadedImages.push({
+              id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
+              name: file.name || ("скріншот-" + (uploadedImages.length + 1) + ".png"),
+              dataUrl: dataUrl,
+              img: img,
+              mode: analysis.mode,
+              gridMap: analysis.gridMap,
+              hours: analysis.hours,
+              intervals: analysis.intervals,
+              assignedQueue: analysis.guessedQueue || "1.1"
+            });
+
+            if (analysis.mode === "full_grid" && selectedQueues.size === 0 && !queuesClearedExplicitly) {
+              selectedQueues = new Set(TARGET_DOT1_QUEUES);
+              renderQueuePills();
+            }
+
+            renderImageQueueUI();
+            syncMainAndBackButtons();
+            statusEl.textContent = "Картинку додано. Перевіряю дату...";
+
+            if (!hasGeneratedOnce && !fixedDateValue && !scheduleDateInput.value.trim()) {
+              try {
+                const imgDate = await extractDateFromImageHeader(img);
+                if (imgDate && !hasGeneratedOnce && !fixedDateValue && !scheduleDateInput.value.trim()) {
+                  scheduleDateInput.value = imgDate;
+                  if (currentMap && previewPanel.style.display !== "none") {
+                    drawCompactSchedule(currentMap);
+                  }
+                }
+              } catch (_) {}
+            }
+
+            statusEl.textContent = hasGeneratedOnce
+              ? "Картинку додано. За потреби обери чергу в списку біля картинки та натисни «Оновити графік»."
+              : "Картинку додано. За потреби обери чергу в списку біля картинки та натисни «Побудувати графік».";
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      scheduleDateInput.addEventListener("input", function () {
+        if (!hasGeneratedOnce) {
+          fixedDateValue = scheduleDateInput.value.trim();
+        } else if (fixedDateValue && scheduleDateInput.value.trim() !== fixedDateValue) {
+          scheduleDateInput.value = fixedDateValue;
+        }
+        if (currentMap && previewPanel.style.display !== "none") {
+          drawCompactSchedule(currentMap);
+        }
+      });
+
+      resetDiffBtn.addEventListener("click", function () {
+        previousMap = null;
+        highlightChangesInput.checked = false;
+        diffBox.classList.remove("visible");
+        diffItems.innerHTML = "";
+        if (currentMap && previewPanel.style.display !== "none") {
+          drawCompactSchedule(currentMap);
+        }
+      });
+
+      darkChartBgInput.addEventListener("change", function () {
+        if (currentMap && previewPanel.style.display !== "none") {
+          drawCompactSchedule(currentMap);
+        }
+      });
+
+      highlightOverlapInput.addEventListener("change", function () {
+        if (currentMap && previewPanel.style.display !== "none") {
+          drawCompactSchedule(currentMap);
+        }
+      });
+
+      highlightChangesInput.addEventListener("change", function () {
+        if (currentMap && previewPanel.style.display !== "none") {
+          drawCompactSchedule(currentMap);
+        }
+      });
+
+      dropzone.addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function (e) {
+        if (e.target.files && e.target.files.length) {
+          Array.from(e.target.files).forEach(function (f) { addImageFile(f); });
+          fileInput.value = "";
+        }
+      });
+
+      dropzone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", function () { dropzone.classList.remove("dragover"); });
+      dropzone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          Array.from(e.dataTransfer.files).forEach(function (f) { addImageFile(f); });
+        }
+      });
+
+      window.addEventListener("paste", function (e) {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        let handledImage = false;
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type && item.type.indexOf("image/") === 0) {
+            const blob = item.getAsFile();
+            if (blob) {
+              addImageFile(blob);
+              handledImage = true;
+            }
+          }
+        }
+        if (handledImage) e.preventDefault();
+      });
+
+      renderBtn.addEventListener("click", function () { runGeneration(); });
+      stepBackBtn.addEventListener("click", handleStepBack);
+
+      downloadBtn.addEventListener("click", function () {
+        const link = document.createElement("a");
+        link.download = "schedule-queues.png";
+        link.href = outCanvas.toDataURL("image/png");
+        link.click();
+      });
+
+      copyImgBtn.addEventListener("click", async function () {
+        try {
+          outCanvas.toBlob(async function (blob) {
+            if (!blob) return;
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            statusEl.textContent = "Картинку скопійовано в буфер обміну.";
+          }, "image/png");
+        } catch (err) {
+          statusEl.textContent = "Використай «Завантажити PNG».";
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        selectedQueues = new Set();
+        queuesClearedExplicitly = false;
+        textInput.value = "";
+        scheduleDateInput.value = "";
+        fixedDateValue = "";
+        uploadedImages = [];
+        previousMap = null;
+        currentMap = null;
+        masterScheduleMap = {};
+        activeQueues = [];
+        hasGeneratedOnce = false;
+        versionStack = [];
+        highlightChangesInput.checked = false;
+        summaryCard.classList.remove("visible");
+        commonLightStrip.style.display = "none";
+        diffBox.classList.remove("visible");
+        diffItems.innerHTML = "";
+        setPreviewVisible(false);
+        renderQueuePills();
+        renderImageQueueUI();
+        syncMainAndBackButtons();
+        statusEl.textContent = "";
+      });
+
+      renderQueuePills();
+      syncMainAndBackButtons();
+      setPreviewVisible(false);
+    })();
+  </script>
+</body>
+</html>
